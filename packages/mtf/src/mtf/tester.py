@@ -138,7 +138,7 @@ class Tester:
 
     def _sample_from_plugins(self) -> tuple[dict[str, SampleGroup], int]:
         event_bus.fire_event(Event.BEGAN_SAMPLE_GENERATION)
-        
+
         sample_groups = self._sampler_loader.sample_from_plugins()
 
         if not sample_groups:
@@ -202,6 +202,7 @@ class Tester:
         if (not self._analyzer_loader.any_group_plugins_loaded()
                 or not self._group_data
         ):
+            self._group_data = [] 
             return
 
         event_bus.fire_event(Event.BEGAN_GROUP_ANALYSIS)
@@ -222,13 +223,16 @@ class Tester:
         exit_code = self._binary_runner.run_binary()
         event_bus.fire_event(Event.BINARY_EXITED, exit_code=exit_code)
 
+        keep_for_group = self._analyzer_loader.any_group_plugins_loaded() 
+
         if exit_code:
             masked_data = MaskedModelData(self._output_file_reader.get_reference_data())
             self._group_data.append(masked_data)
             return
 
         test_data = self._output_file_reader.read_sample_data()
-        self._group_data.append(test_data)
+        if keep_for_group: 
+            self._group_data.append(test_data) 
 
         if not self._analyzer_loader.any_sample_plugins_loaded():
             return
