@@ -26,7 +26,10 @@ class DifferenceAnalyzer(PerSampleAnalyzer):
         reference_data: ModelData,
         test_data: ModelData,
     ) -> tuple[str, FileSystemTree]:
-        tolerance = float(_CONFIG["Tolerance"]["ref_percent"])
-        differences = DifferenceStore(reference_data, test_data, tolerance)
+        ref_tolerance = float(_CONFIG["Tolerance"]["ref_percent"])/100
+        floor_tolerance = _CONFIG["Tolerance"].getfloat("floor_percent", fallback=0.0)/100
+        differences = DifferenceStore(
+            reference_data, test_data, ref_tolerance, floor_tolerance
+        )
 
         return output.generate_output(differences)
