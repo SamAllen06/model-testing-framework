@@ -3,7 +3,8 @@ APP/src/analysis_plugins/differences/
 
 The Differences analysis plugin uses [PerSampleAnalyzer](../analysis/per_sample_analyzer.md)
 and is designed to find and identify any differences between the reference output
-and the test output. For each output parameter with differences, it generates
+and the test output. Differences within the tolerances set in its
+[config file](../../config/analysis_plugins/differences.md) are ignored. For each output parameter with differences, it generates
 a table with the following headers:
 
 | header     | value                                                                                     |

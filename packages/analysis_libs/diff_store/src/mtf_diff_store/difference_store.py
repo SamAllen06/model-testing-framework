@@ -16,13 +16,18 @@ class DifferenceStore(Mapping):
             self,
             reference: ModelData,
             test: ModelData,
-            tolerance_percent: float = 0.0
+            ref_tolerance: float = 0.0,
+            floor_tolerance: float = 0.0
     ):
+        """
+        Both tolerances are fractions, not percents (0.01 is 1%). See _allowed_change for
+        how they combine.
+        """
         self._differences = {}
         self._unchanged = []
         self._dimensions = {}
         with reference, test:
-            self._find_differences(reference, test, tolerance_percent)
+            self._find_differences(reference, test, ref_tolerance, floor_tolerance)
 
     def get_unchanged_variables(self) -> list[str]:
         return self._unchanged
@@ -43,7 +48,8 @@ class DifferenceStore(Mapping):
             self,
             reference: ModelData,
             test: ModelData,
-            tolerance: float
+            ref_tolerance: float,
+            floor_tolerance: float
     ) -> None:
         for var in reference.keys():
             ref_data = reference[var]
@@ -57,9 +63,9 @@ class DifferenceStore(Mapping):
 
             total_diff = test_data - ref_data
             abs_diff = np.abs(total_diff)
-            tolerance_amount = ref_data * tolerance
+            allowed_change = _allowed_change(ref_data, ref_tolerance, floor_tolerance)
             indices = np.where(
-                ((abs_diff > tolerance) | np.isnan(abs_diff))
+                ((abs_diff > allowed_change) | np.isnan(abs_diff))
                 & ~np.ma.getmaskarray(abs_diff)
             )
 
@@ -77,3 +83,19 @@ class DifferenceStore(Mapping):
                 test_values,
                 diffs,
             )
+
+
+def _allowed_change(
+        ref_data: np.ndarray,
+        ref_tolerance: float,
+        floor_tolerance: float
+) -> np.ndarray:
+    """
+    The largest change at each point that still counts as no change: a fraction of the
+    reference value there, but never less than a fraction of the variable's average size.
+    The floor matters where the reference is at or near zero.
+    """
+    # NaN and infinite references get no allowance of their own and don't affect the average
+    magnitude = np.ma.masked_invalid(np.abs(ref_data))
+    average = magnitude.mean() if magnitude.count() else 0.0
+    return np.maximum(magnitude.filled(0) * ref_tolerance, average * floor_tolerance)
